@@ -1,204 +1,84 @@
-// 1. BOOTSTRAP IMPORTS: Necessary for the professional UI and Icons
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap-icons/font/bootstrap-icons.css";
-import { useState, useEffect } from "react";
-import "./App.css";
+import React from "react";
+import "./static/css/App.css";
 
-// 2. COMPONENT IMPORTS: Bringing in the modular parts of our app
-import Login from "./Login";
-import Header from "./Header";
-import TaskForm from "./TaskForm";
-import TaskList from "./TaskList";
+// --- COMPONENTS ---
+import Login from "./components/authentication/Login";
+import Header from "./components/header/Header";
+import TaskForm from "./components/forms/TaskForm";
+import TaskList from "./components/tasks/TaskList";
 
+// --- CUSTOM HOOKS ---
+import { useDatabase } from "./hooks/useDatabase";
+import { useAuth } from "./hooks/useAuth";
+import { useTasks } from "./hooks/useTasks";
+import { useTodoView } from "./hooks/useTodoView";
+
+/**
+ * APP COMPONENT
+ * The central hub that connects data, auth, and task logic hooks to the UI.
+ */
 function App() {
-  /* --- ZONE 1: STATE (Memory) --- */
+  // 1. Initialize the master database state and sync it to LocalStorage
+  const [usersData, setUsersData] = useDatabase();
 
-  // 3. PERSISTENT STORAGE: Grabs the data object from the browser.
-  // It turns the JSON string back into a Javascript Object so we can use it.
-  const [usersData, setUsersData] = useState(() => {
-    const savedData = localStorage.getItem("todoApp_data");
-    return savedData ? JSON.parse(savedData) : {};
-  });
+  // 2. Initialize the authentication logic (currentUser, isLoggedIn, handleLogin)
+  const auth = useAuth(usersData, setUsersData);
 
-  // 4. UI TRACKERS: These hold the "temporary" info like what's typed in boxes
-  const [currentUser, setCurrentUser] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [inputValue, setInputValue] = useState("");
-  const [showHistory, setShowHistory] = useState(false);
+  // 3. Initialize the task operations (addTask, toggleComplete, deleteTask)
+  const tasks = useTasks(usersData, setUsersData, auth.currentUser);
 
-  /* --- ZONE 2: AUTO-SAVING --- */
+  // 4. Initialize the view filtering logic (showHistory, filteredTodos)
+  const view = useTodoView(tasks.currentTasks);
 
-  // 5. THE SYNC: Whenever 'usersData' changes (adding/deleting tasks),
-  // this effect runs to save the new version to LocalStorage.
-  useEffect(() => {
-    localStorage.setItem("todoApp_data", JSON.stringify(usersData));
-  }, [usersData]);
-
-  /* --- ZONE 3: THE ACTIONS --- */
-
-  // 6. LOGIN LOGIC: This is the security gatekeeper.
-  const handleLogin = (e) => {
-    e.preventDefault();
-    const username = currentUser.trim().toLowerCase(); // Normalize text to avoid "Joe" vs "joe" issues
-
-    if (username) {
-      const existingUser = usersData[username];
-
-      // 7. PASSWORD SECURITY CHECK:
-      // If the account exists, we MUST verify the password.
-      if (existingUser && existingUser.password) {
-        // Strict match: If input password doesn't match stored password, stop here.
-        if (currentPassword !== existingUser.password) {
-          alert("❌ Access Denied: Incorrect password for this account.");
-          return;
-        }
-      }
-      // 8. REGISTRATION: If user doesn't exist, we create the account and save the password.
-      else if (!existingUser) {
-        setUsersData({
-          ...usersData,
-          [username]: { tasks: [], password: currentPassword },
-        });
-      }
-
-      // If checks pass, we let them in.
-      setIsLoggedIn(true);
-    }
-  };
-
-  // 9. LOGOUT: Flips the login switch and wipes the password from temporary memory.
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-    setCurrentPassword("");
-    setShowHistory(false);
-  };
-
-  /* --- DATA HELPERS --- */
-
-  // 10. TASK SELECTOR: Looks at the usersData object and finds the 'tasks' array
-  // for the logged-in name. If they have no tasks yet, it defaults to [].
-  const currentTasks = usersData[currentUser.toLowerCase()]?.tasks || [];
-
-  // 11. ADDING A TASK: Creates the object and saves it into the specific user's folder.
-  const addTask = (e) => {
-    e.preventDefault();
-    if (!inputValue) return;
-
-    const newTodo = {
-      title: inputValue,
-      completed: false,
-      completedDate: null,
-    };
-
-    setUsersData({
-      ...usersData,
-      [currentUser.toLowerCase()]: {
-        ...usersData[currentUser.toLowerCase()],
-        tasks: [...currentTasks, newTodo],
-      },
-    });
-    setInputValue("");
-  };
-
-  // 12. TOGGLE/DELETE: These find the specific task and update the master object.
-  const toggleComplete = (index) => {
-    const taskToToggle = filteredTodos[index];
-    const updatedTasks = currentTasks.map((todo) => {
-      if (todo === taskToToggle) {
-        const done = !todo.completed;
-        return {
-          ...todo,
-          completed: done,
-          completedDate: done ? new Date().toLocaleString() : null,
-        };
-      }
-      return todo;
-    });
-
-    setUsersData({
-      ...usersData,
-      [currentUser.toLowerCase()]: {
-        ...usersData[currentUser.toLowerCase()],
-        tasks: updatedTasks,
-      },
-    });
-  };
-
-  const deleteTask = (index) => {
-    const taskToDelete = filteredTodos[index];
-    const updatedTasks = currentTasks.filter((t) => t !== taskToDelete);
-    setUsersData({
-      ...usersData,
-      [currentUser.toLowerCase()]: {
-        ...usersData[currentUser.toLowerCase()],
-        tasks: updatedTasks,
-      },
-    });
-  };
-
-  /* --- ZONE 4: RENDER --- */
-
-  // 13. DATA PREP: Calculates the filtered list and counts for the UI.
-  const filteredTodos = currentTasks.filter((todo) =>
-    showHistory ? todo.completed : !todo.completed,
-  );
-
-  const counts = {
-    active: currentTasks.filter((t) => !t.completed).length,
-    history: currentTasks.filter((t) => t.completed).length,
-  };
-
-  // 14. LOGIN VIEW: Rendered if isLoggedIn is false.
-  if (!isLoggedIn) {
+  // 5. SECURITY GATE: If not logged in, show only the Login component
+  if (!auth.isLoggedIn) {
     return (
       <Login
-        user={currentUser}
-        setUser={setCurrentUser}
-        password={currentPassword}
-        setPassword={setCurrentPassword}
-        onLogin={handleLogin}
+        user={auth.currentUser}
+        setUser={auth.setCurrentUser}
+        password={auth.currentPassword}
+        setPassword={auth.setCurrentPassword}
+        onLogin={auth.handleLogin}
       />
     );
   }
 
-  // 15. DASHBOARD VIEW: The main colorful app.
+  // 6. DASHBOARD RENDER: The main application layout
   return (
-    // 'main-gradient-bg' is defined in App.css for the color look.
-    <div className="main-gradient-bg min-vh-100 py-5">
-      <div className="container" style={{ maxWidth: "700px" }}>
-        <Header
-          currentUser={currentUser}
-          onLogout={handleLogout}
-          showHistory={showHistory}
-          setShowHistory={setShowHistory}
-          counts={counts}
-        />
+    <div className="app-container">
+      {/* Header handles user info and view/session toggles */}
+      <Header
+        user={auth.currentUser}
+        onLogout={auth.handleLogout}
+        /* Added className="history-toggle" for the CSS to target */
+        onToggleHistory={view.toggleView}
+        isShowingHistory={view.showHistory}
+      />
 
-        {/* 'glass-card' creates the semi-transparent professional look */}
-        <div className="card glass-card shadow-lg p-4 border-0 mt-3 text-dark">
-          <h1 className="h3 mb-4 text-center text-primary fw-bold">
-            Create your own to do list
-          </h1>
+      <main>
+        <h1>My To-Do List</h1>
 
-          {!showHistory && (
-            <TaskForm
-              inputValue={inputValue}
-              setInputValue={setInputValue}
-              onAddTask={addTask}
-            />
-          )}
+        {/* Only show the Add Task form if we are not in History mode */}
+        {!view.showHistory && (
+          <TaskForm
+            inputValue={tasks.inputValue}
+            setInputValue={tasks.setInputValue}
+            onAddTask={tasks.addTask}
+          />
+        )}
 
-          <div className="mt-4">
-            <TaskList
-              title={showHistory ? "Archive / History" : "Current Tasks"}
-              filteredTodos={filteredTodos}
-              onToggle={toggleComplete}
-              onDelete={deleteTask}
-            />
-          </div>
-        </div>
-      </div>
+        <section>
+          <h2>{view.showHistory ? "History" : "Current Tasks"}</h2>
+          {/* TaskList receives the filtered list and mutation functions */}
+          <TaskList
+            tasks={view.filteredTodos}
+            onToggle={(index) =>
+              tasks.toggleComplete(index, view.filteredTodos)
+            }
+            onDelete={(index) => tasks.deleteTask(index, view.filteredTodos)}
+          />
+        </section>
+      </main>
     </div>
   );
 }
