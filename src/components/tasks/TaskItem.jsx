@@ -1,37 +1,97 @@
 import React from "react";
+import { useTodoApp } from "../../context/TodoAppContext";
 
 /**
  * TASK ITEM COMPONENT
  * Renders a single row for a specific task.
  */
-function TaskItem({ todo, onToggle, onDelete }) {
+function TaskItem({ todo }) {
+  const {
+    toggleComplete,
+    deleteTask,
+    editingTask,
+    startEditing,
+    cancelEditing,
+    editedTitle,
+    handleEditChange,
+    handleEditSubmit,
+  } = useTodoApp();
+
+  const isEditing = editingTask === todo;
+
   return (
-    <li>
-      {/* Checkbox to mark as done/undone */}
-      <input type="checkbox" checked={todo.completed} onChange={onToggle} />
+    <li className={`task-item ${todo.completed ? "is-complete" : ""}`}>
+      <label className="task-check">
+        <input
+          type="checkbox"
+          checked={todo.completed}
+          onChange={() => toggleComplete(todo)}
+        />
+      </label>
 
-      {/* Task text; applies strike-through if completed */}
-      <span
-        style={{
-          textDecoration: todo.completed ? "line-through" : "none",
-        }}
-      >
-        {todo.title}
-      </span>
+      <div className="task-body">
+        {isEditing ? (
+          <form
+            onSubmit={(e) => handleEditSubmit(e, todo)}
+            className="task-edit-form"
+          >
+            <input
+              type="text"
+              value={editedTitle}
+              onChange={(e) => handleEditChange(e.target.value)}
+              className="task-edit-input"
+              autoFocus
+            />
+            <div className="task-actions-inline">
+              <button type="submit" className="primary-btn">
+                Save
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={cancelEditing}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="task-title"
+              onDoubleClick={() => startEditing(todo)}
+              onClick={() => startEditing(todo)}
+            >
+              {todo.title}
+            </button>
+            {todo.completedDate && (
+              <small className="task-meta">
+                Completed {todo.completedDate}
+              </small>
+            )}
+          </>
+        )}
+      </div>
 
-      {/* Shows the completion timestamp if available */}
-      {todo.completedDate && (
-        <small
-          style={{ color: "gray", fontSize: "0.7rem", marginRight: "10px" }}
+      <div className="task-actions">
+        {!isEditing && (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => startEditing(todo)}
+          >
+            Edit
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => deleteTask(todo)}
+          className="delete-btn"
         >
-          {todo.completedDate}
-        </small>
-      )}
-
-      {/* Delete button with the specific class for red styling */}
-      <button onClick={onDelete} className="delete-btn">
-        Delete
-      </button>
+          Delete
+        </button>
+      </div>
     </li>
   );
 }

@@ -1,21 +1,29 @@
 import React from "react";
 import TaskItem from "./TaskItem"; // Import the child component
+import { useTodoApp } from "../../context/TodoAppContext";
 
-function TaskList({ tasks, onToggle, onDelete }) {
-  if (tasks.length === 0) {
-    return <p>No tasks to show!</p>;
+function TaskList() {
+  const { filteredTodos, showHistory } = useTodoApp();
+
+  if (filteredTodos.length === 0) {
+    return (
+      <div className="empty-state">
+        <h3>
+          {showHistory ? "No completed tasks yet" : "No active tasks yet"}
+        </h3>
+        <p>
+          {showHistory
+            ? "Completed items will appear here once they are checked off."
+            : "Add a task above to start building today’s list."}
+        </p>
+      </div>
+    );
   }
 
   return (
-    <ul>
-      {tasks.map((todo, index) => (
-        <TaskItem
-          key={index}
-          todo={todo}
-          // We pass the index to the toggle/delete functions here
-          onToggle={() => onToggle(index)}
-          onDelete={() => onDelete(index)}
-        />
+    <ul className="task-list">
+      {filteredTodos.map((todo, index) => (
+        <TaskItem key={index} todo={todo} />
       ))}
     </ul>
   );

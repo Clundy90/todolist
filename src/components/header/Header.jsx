@@ -1,23 +1,38 @@
 import React from "react";
+import { useTodoApp } from "../../context/TodoAppContext";
 
 /**
  * HEADER COMPONENT
  * Renders the top navigation and user greeting.
  */
-function Header({ user, onLogout, onToggleHistory, isShowingHistory }) {
-  return (
-    <header>
-      {/* Greets the user; essential for the integration tests */}
-      <span>Welcome, {user}!</span>
+function Header() {
+  const {
+    currentUser,
+    handleLogout,
+    toggleView,
+    showHistory,
+    totalTasks,
+    activeTasks,
+    completedTasks,
+  } = useTodoApp();
 
+  return (
+    <header className="app-header">
       <div>
-        {/* Toggle button to switch between Active tasks and History */}
-        <button onClick={onToggleHistory} className="history-toggle">
-          {isShowingHistory ? "Show Active" : "Show History"}
+        <p className="eyebrow">Task workspace</p>
+        <h1>Welcome, {currentUser}!</h1>
+        <p className="header-copy">
+          {totalTasks} total tasks, {activeTasks} active, {completedTasks} in
+          history.
+        </p>
+      </div>
+
+      <div className="header-actions">
+        <button onClick={toggleView} className="history-toggle">
+          {showHistory ? "Show Active" : "Show History"}
         </button>
 
-        {/* Logout button to end the session */}
-        <button onClick={onLogout} className="logout-btn">
+        <button onClick={handleLogout} className="logout-btn">
           Logout
         </button>
       </div>

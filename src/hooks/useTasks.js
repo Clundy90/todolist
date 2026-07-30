@@ -7,62 +7,126 @@ import { useState } from "react";
  */
 export function useTasks(usersData, setUsersData, currentUser) {
   const [inputValue, setInputValue] = useState("");
+  const [editingTask, setEditingTask] = useState(null);
+  const [editedTitle, setEditedTitle] = useState("");
 
-  const userKey = currentUser.toLowerCase();
-  const currentTasks = usersData[userKey]?.tasks || [];
+  const userKey = currentUser.trim().toLowerCase();
+  const currentTasks = userKey ? usersData[userKey]?.tasks || [] : [];
 
   // 1. ADD TASK: Logic to create a new task object
   const addTask = (e) => {
     if (e) e.preventDefault();
-    if (!inputValue.trim()) return;
+    const nextTitle = inputValue.trim();
+    if (!userKey || !nextTitle) return;
 
     const newTodo = {
-      title: inputValue,
+      title: nextTitle,
       completed: false,
       completedDate: null,
     };
 
-    setUsersData({
-      ...usersData,
+    setUsersData((previousData) => ({
+      ...previousData,
       [userKey]: {
-        ...usersData[userKey],
-        tasks: [...currentTasks, newTodo],
+        ...previousData[userKey],
+        tasks: [...(previousData[userKey]?.tasks || []), newTodo],
       },
-    });
+    }));
     setInputValue("");
   };
 
   // 2. TOGGLE TASK: Handles completion status and dates
-  const toggleComplete = (index, filteredTasks) => {
-    const taskToToggle = filteredTasks[index];
+  const toggleComplete = (taskToToggle) => {
+    if (!userKey) return;
 
-    const updatedTasks = currentTasks.map((todo) => {
-      if (todo === taskToToggle) {
-        const done = !todo.completed;
-        return {
-          ...todo,
-          completed: done,
-          completedDate: done ? new Date().toLocaleString() : null,
-        };
-      }
-      return todo;
-    });
+    setUsersData((previousData) => {
+      const tasks = previousData[userKey]?.tasks || [];
 
-    setUsersData({
-      ...usersData,
-      [userKey]: { ...usersData[userKey], tasks: updatedTasks },
+      const updatedTasks = tasks.map((todo) => {
+        if (todo === taskToToggle) {
+          const done = !todo.completed;
+          return {
+            ...todo,
+            completed: done,
+            completedDate: done ? new Date().toLocaleString() : null,
+          };
+        }
+
+        return todo;
+      });
+
+      return {
+        ...previousData,
+        [userKey]: { ...previousData[userKey], tasks: updatedTasks },
+      };
     });
   };
 
-  // 3. DELETE TASK: Removes task from the specific user's array
-  const deleteTask = (index, filteredTasks) => {
-    const taskToDelete = filteredTasks[index];
-    const updatedTasks = currentTasks.filter((t) => t !== taskToDelete);
+  const startEditing = (task) => {
+    setEditingTask(task);
+    setEditedTitle(task.title);
+  };
 
-    setUsersData({
-      ...usersData,
-      [userKey]: { ...usersData[userKey], tasks: updatedTasks },
+  const cancelEditing = () => {
+    setEditingTask(null);
+    setEditedTitle("");
+  };
+
+  const handleEditChange = (value) => {
+    setEditedTitle(value);
+  };
+
+  const saveEditedTask = (taskToUpdate) => {
+    if (!userKey) return;
+
+    const nextTitle = editedTitle.trim();
+    if (!nextTitle) return;
+
+    setUsersData((previousData) => {
+      const tasks = previousData[userKey]?.tasks || [];
+
+      const updatedTasks = tasks.map((todo) => {
+        if (todo === taskToUpdate) {
+          return {
+            ...todo,
+            title: nextTitle,
+          };
+        }
+
+        return todo;
+      });
+
+      return {
+        ...previousData,
+        [userKey]: { ...previousData[userKey], tasks: updatedTasks },
+      };
     });
+
+    cancelEditing();
+  };
+
+  const handleEditSubmit = (e, taskToUpdate) => {
+    if (e) e.preventDefault();
+    saveEditedTask(taskToUpdate);
+  };
+
+  // 3. DELETE TASK: Removes task from the specific user's array
+  const deleteTask = (taskToDelete) => {
+    if (!userKey) return;
+
+    setUsersData((previousData) => {
+      const tasks = previousData[userKey]?.tasks || [];
+      const updatedTasks = tasks.filter((todo) => todo !== taskToDelete);
+
+      return {
+        ...previousData,
+        [userKey]: { ...previousData[userKey], tasks: updatedTasks },
+      };
+    });
+
+    if (editingTask === taskToDelete) {
+      cancelEditing();
+    }
   };
 
   // Return the state and functions to be used in App.jsx
@@ -73,5 +137,11 @@ export function useTasks(usersData, setUsersData, currentUser) {
     addTask,
     toggleComplete,
     deleteTask,
+    editingTask,
+    startEditing,
+    cancelEditing,
+    editedTitle,
+    handleEditChange,
+    handleEditSubmit,
   };
 }

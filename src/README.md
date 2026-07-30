@@ -1,10 +1,10 @@
 # 🚀 React Task Manager (Modular Edition)
 
-A high-performance, test-verified To-Do application built with **React 18**, featuring persistent sessions, multi-user support, and a clean, hook-based architecture.
+A high-performance, test-verified To-Do application built with **React 19**, featuring persistent sessions, multi-user support, an app-level context boundary, and a cleaner hook-based architecture.
 
 ## 🏗️ Architecture & Flow
 
-This application follows the **Separation of Concerns** principle. Instead of keeping logic in the components, we use **Custom Hooks** to manage state transitions and data persistence.
+This application follows the **Separation of Concerns** principle. Instead of keeping logic in the components, we use **Custom Hooks** to manage state transitions and data persistence, and a top-level **TodoAppContext** to eliminate prop drilling across the dashboard.
 
 ### 1. Data Management (`/hooks`)
 
@@ -12,13 +12,15 @@ This application follows the **Separation of Concerns** principle. Instead of ke
 - **`useAuth`**: Handles identity and security. It manages `isLoggedIn`, validates passwords for existing users, and handles session persistence (refresh protection).
 - **`useTasks`**: The engine for Task CRUD (Create, Read, Update, Delete). It manages the `inputValue` and the complex logic of updating nested user objects.
 - **`useTodoView`**: Handles UI state. It manages the filtering logic between "Active Tasks" and "History."
+- **`TodoAppContext`**: Elevates auth, task, and view state so the dashboard components can read from one shared source.
 
 ### 2. Component Structure (`/components`)
 
 - **`Authentication`**: Contains the `Login` logic.
 - **`Tasks`**: Features `TaskList` (the container) and `TaskItem` (the individual row).
-- **`Header`**: A stateless navigation bar for greeting users and switching views.
+- **`Header`**: A context-driven navigation bar for greeting users and switching views.
 - **`Forms`**: Modular task input handling.
+- **`Tasks`**: Task row editing, completion, and deletion are handled through shared context actions.
 
 ## 🧪 Testing Suite
 
@@ -30,7 +32,7 @@ This project is verified using **Vitest** and **React Testing Library**. Our int
 
 ## 🎨 Design System
 
-The app uses a **Soft UI CSS system** located in `src/static/css/App.css`.
+The app uses a **layered dashboard CSS system** located in `src/static/css/App.css`.
 
 - **Responsive**: Max-width containers for mobile/desktop compatibility.
 - **Interactive**: CSS transitions on button clicks and hover states.
@@ -45,4 +47,4 @@ The app uses a **Soft UI CSS system** located in `src/static/css/App.css`.
 
 ---
 
-_Status: All Tests Passing (3/3) 🟢_
+_Status: All Tests Passing (5/5) 🟢_
